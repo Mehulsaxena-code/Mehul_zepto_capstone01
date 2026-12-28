@@ -1,1 +1,28 @@
+# Prompt Library
 
+## D1. Festive Multiplier Prompt (R2, R3, R4)
+- **Task**: Compute SKU baseline (R2), festive ratio (R3), and category-festival multiplier (R4) up to an origin week `O`.
+- **Context**: Zepto Mumbai dark-store SKU demand forecasting using `weekly_demand` and `sku_master`.
+- **Constraints**:
+  - Use only the columns listed below; do not invent columns or tables.
+  - Exclude any week with `week_no > O`.
+  - Filter non-festive baseline weeks with `is_festive_week = 0` (never `festival_label = ''`).
+  - Require at least 4 non-festive weeks in `[O-12, O-1]` for baseline qualification.
+  - List assumptions instead of guessing.
+- **Tables & Columns**:
+  - `weekly_demand`: `sku_id` (TEXT), `week_no` (INT), `is_festive_week` (INT), `festival_label` (TEXT/NULL), `weekly_units` (REAL), `price_inr` (INT).
+  - `sku_master`: `sku_id` (TEXT), `category` (TEXT).
+- **Format**: SQLite-compatible SQL with CTEs returning `category`, `festival_label`, `multiplier`, and `n_obs`.
+
+## D3. Reusable Library Entry
+- **Name**: SQLite Festive Uplift & Audit Prompt
+- **Use When**: Requesting SQL to calculate historical festival multipliers or category uplifts from weekly panel data.
+- **Inputs**: `{origin_week}`, `{target_week}`, `{window_start}`, `{window_end}`, `{min_baseline_weeks}`
+- **Prompt**: Using only `weekly_demand(sku_id, week_no, is_festive_week, festival_label, weekly_units, price_inr)` and `sku_master(sku_id, category)`, compute baselines over `[{window_start}, {window_end}]` where `is_festive_week = 0` and count >= `{min_baseline_weeks}`, then compute mean festive ratios for `week_no <= {origin_week}`. List any assumptions explicitly.
+- **Check Before Sending**:
+  1. Uses cleaned weekly table (`weekly_demand`), not `raw_daily_sales`.
+  2. Filters non-festive weeks with `is_festive_week = 0`, not `festival_label = ''`.
+  3. Enforces `week_no <= origin` (no future leakage).
+  4. Uses average weekly units (R1), not raw un-averaged sums across unequal/missing days.
+  5. Joins on normalized keys and handles `NULL` festival labels safely.
+- **Last Updated**: 2026-12-28
